@@ -1,0 +1,90 @@
+- name: Install Consul
+  apt:
+    name: consul
+    state: present
+    update_cache: yes
+
+- name: Install OpenJDK 8
+  apt:
+    name: openjdk-8-jdk
+    state: present
+
+- name: Create app directory
+  file:
+    path: /home/vagrant/hotel-service
+    state: directory
+    owner: vagrant
+    group: vagrant
+
+- name: Copy hotel-service source code
+  copy:
+    src: /home/vagrant/services/hotel-service/
+    dest: /home/vagrant/hotel-service/
+    owner: vagrant
+    group: vagrant
+
+- name: Copy updated WebSecurityConfig.java to disable auth for testing
+  copy:
+    src: WebSecurityConfig.java
+    dest: /home/vagrant/hotel-service/src/main/java/com/s21/devops/sample/hotelservice/WebSecurityConfig.java
+    owner: vagrant
+    group: vagrant    
+
+- name: Install Maven
+  apt:
+    name: maven
+    state: present
+
+- name: Stop hotel-service if running
+  systemd:
+    name: hotel-service
+    state: stopped
+  ignore_errors: yes
+
+- name: Wait for processes to release files
+  pause:
+    seconds: 3
+
+- name: Remove target directory to avoid lock issues
+  file:
+    path: /home/vagrant/hotel-service/target
+    state: absent
+
+- name: Build JAR
+  command: mvn clean package -DskipTests
+  args:
+    chdir: /home/vagrant/hotel-service
+
+- name: Create environment file
+  copy:
+    content: |
+      POSTGRES_HOST=192.168.56.13
+      POSTGRES_PORT=5432
+      POSTGRES_DB=hotels_db
+      POSTGRES_USER=postgres
+      POSTGRES_PASSWORD=postgres
+    dest: /etc/default/hotel-service
+
+- name: Create systemd service
+  copy:
+    content: |
+      [Unit]
+      Description=Hotel Service
+      After=network.target
+      [Service]
+      Type=simple
+      User=vagrant
+      WorkingDirectory=/home/vagrant/hotel-service
+      EnvironmentFile=/etc/default/hotel-service
+      ExecStart=/usr/lib/jvm/java-8-openjdk-amd64/bin/java -jar target/hotel-service-0.0.1-SNAPSHOT.jar
+      Restart=always
+      [Install]
+      WantedBy=multi-user.target
+    dest: /etc/systemd/system/hotel-service.service
+
+- name: Start hotel-service
+  systemd:
+    name: hotel-service
+    daemon_reload: yes
+    state: started
+    enabled: yes

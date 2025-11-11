@@ -1,0 +1,7 @@
+consul-server ansible_host=192.168.56.10
+api          ansible_host=192.168.56.11
+db           ansible_host=192.168.56.13
+
+[consul_clients]
+api
+db

@@ -1,0 +1,48 @@
+---
+- name: Install PostgreSQL
+  apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+    state: present
+    update_cache: yes
+
+- name: Ensure PostgreSQL is running
+  service:
+    name: postgresql
+    state: started
+    enabled: yes
+
+- name: Copy init SQL script
+  copy:
+    src: postgres/init.sql
+    dest: /tmp/init.sql
+
+- name: Create database 'app_db' if not exists
+  become: yes
+  shell: |
+    sudo -u postgres psql -c "CREATE DATABASE app_db OWNER postgres;" 2>/dev/null || true
+
+- name: Apply init script to app_db
+  become: yes
+  shell: sudo -u postgres psql -d app_db -f /tmp/init.sql
+
+- name: Set password for postgres user
+  become: yes
+  shell: sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres';"
+
+- name: Configure PostgreSQL to listen on all addresses
+  become: yes
+  lineinfile:
+    path: /etc/postgresql/14/main/postgresql.conf
+    regexp: '^#?listen_addresses'
+    line: "listen_addresses = '*'"
+  notify: restart postgresql
+
+- name: Allow password auth from any IP
+  become: yes
+  lineinfile:
+    path: /etc/postgresql/14/main/pg_hba.conf
+    line: "host all all 0.0.0.0/0 md5"
+    insertbefore: '^#.*IPv4 local connections:'
+  notify: restart postgresql

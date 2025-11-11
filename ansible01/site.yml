@@ -1,0 +1,19 @@
+---
+- name: Deploy Consul on all nodes
+  hosts: manager,node01,node02
+  become: yes
+  roles:
+    - consul
+
+- name: Deploy microservices application
+  hosts: node01
+  become: yes
+  roles:
+    - application
+
+- name: Deploy Apache and PostgreSQL
+  hosts: node02
+  become: yes
+  roles:
+    - apache
+    - postgres

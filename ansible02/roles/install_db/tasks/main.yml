@@ -1,0 +1,24 @@
+- name: Install Consul
+  apt:
+    name: consul
+    state: present
+    update_cache: yes
+
+- name: Install PostgreSQL and Python adapter
+  apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+      - python3-psycopg2
+    state: present
+
+- name: Start PostgreSQL
+  systemd:
+    name: postgresql
+    state: started
+    enabled: yes
+
+- name: Create hotels_db
+  become: yes
+  shell: |
+    sudo -u postgres psql -c "CREATE DATABASE hotels_db;" 2>/dev/null || true

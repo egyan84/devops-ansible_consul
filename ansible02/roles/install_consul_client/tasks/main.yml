@@ -1,0 +1,21 @@
+- name: Install Consul
+  apt:
+    name: consul
+    state: present
+    update_cache: yes
+
+- name: Create Consul config dir
+  file:
+    path: /etc/consul.d
+    state: directory
+
+- name: Copy client config
+  template:
+    src: consul_client.hcl.j2
+    dest: /etc/consul.d/consul.hcl
+
+- name: Start Consul service
+  systemd:
+    name: consul
+    state: started
+    enabled: yes

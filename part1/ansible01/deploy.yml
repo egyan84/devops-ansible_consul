@@ -1,0 +1,78 @@
+---
+- name: Deploy microservices app
+  hosts: node01
+  become: yes
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install Docker
+      apt:
+        name: docker.io
+        state: present
+
+    - name: Install docker-compose
+      apt:
+        name: docker-compose
+        state: present
+
+    - name: Add vagrant to docker group
+      user:
+        name: vagrant
+        groups: docker
+        append: yes
+
+    - name: Remove app directory to ensure clean state
+      file:
+        path: /home/vagrant/app
+        state: absent
+
+    - name: Create app directory
+      file:
+        path: /home/vagrant/app
+        state: directory
+        owner: vagrant
+        group: vagrant
+
+    - name: Copy docker-compose.yml
+      copy:
+        src: /home/vagrant/services/docker-compose.yml
+        dest: /home/vagrant/app/docker-compose.yml
+        owner: vagrant
+        group: vagrant
+
+    - name: Copy Postman collection for testing
+      copy:
+        src: /home/vagrant/services/application_tests.postman_collection.json
+        dest: /home/vagrant/app/application_tests.postman_collection.json
+        owner: vagrant
+        group: vagrant
+
+    - name: Copy services directories
+      copy:
+        src: /home/vagrant/services/{{ item }}/
+        dest: /home/vagrant/app/{{ item }}/
+        owner: vagrant
+        group: vagrant
+      loop:
+        - booking-service
+        - database
+        - gateway-service
+        - hotel-service
+        - loyalty-service
+        - payment-service
+        - report-service
+        - session-service
+
+    - name: Exit Docker Swarm mode (if active)
+      command: docker swarm leave --force
+      ignore_errors: yes
+
+    - name: Deploy services with docker-compose
+      command: docker-compose up -d
+      args:
+        chdir: /home/vagrant/app
+      environment:
+        PATH: "/usr/bin:/usr/sbin:/bin:/sbin"

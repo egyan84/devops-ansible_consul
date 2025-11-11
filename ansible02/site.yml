@@ -1,0 +1,24 @@
+---
+- name: Install Consul Server
+  hosts: consul-server
+  become: yes
+  roles:
+    - install_consul_server
+
+- name: Install Consul Client
+  hosts: consul_clients
+  become: yes
+  roles:
+    - install_consul_client
+
+- name: Install PostgreSQL DB
+  hosts: db
+  become: yes
+  roles:
+    - install_db
+
+- name: Install Hotels Service
+  hosts: api
+  become: yes
+  roles:
+    - install_hotels_service

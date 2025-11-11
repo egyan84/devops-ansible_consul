@@ -1,0 +1,54 @@
+---
+- name: Install Consul from apt repository
+  apt:
+    name: consul
+    state: present
+    update_cache: yes
+
+- name: Create Consul data directory
+  file:
+    path: /opt/consul/data
+    state: directory
+    owner: vagrant
+    group: vagrant
+    mode: '0755'
+
+- name: Create Consul config directory
+  file:
+    path: /etc/consul.d
+    state: directory
+    owner: vagrant
+    group: vagrant
+    mode: '0755'
+
+- name: Copy server config to manager
+  copy:
+    src: consul_server.hcl
+    dest: /etc/consul.d/consul.hcl
+  when: inventory_hostname == "manager"
+
+- name: Copy client config to node01
+  copy:
+    src: consul_client.hcl
+    dest: /etc/consul.d/consul.hcl
+  when: inventory_hostname == "node01"
+
+- name: Copy client config to node02
+  copy:
+    src: consul_client.hcl
+    dest: /etc/consul.d/consul.hcl
+  when: inventory_hostname == "node02"
+
+- name: Set correct advertise_addr for node01
+  lineinfile:
+    path: /etc/consul.d/consul.hcl
+    regexp: '^advertise_addr'
+    line: 'advertise_addr = "192.168.56.11"'
+  when: inventory_hostname == "node01"
+
+- name: Set correct advertise_addr for node02
+  lineinfile:
+    path: /etc/consul.d/consul.hcl
+    regexp: '^advertise_addr'
+    line: 'advertise_addr = "192.168.56.12"'
+  when: inventory_hostname == "node02"
